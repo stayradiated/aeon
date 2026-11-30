@@ -40,8 +40,8 @@ preview:
 
 # TypeScript + Svelte checking
 check *args: svelte-sync
-    svelte-check --tsconfig ./tsconfig.json {{ args }}
-    tsc --noEmit --project src/service-worker
+    svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json {{ args }}
+    node ./node_modules/@typescript/native/bin/tsc --noEmit --project src/service-worker
 
 # Check code style with ESLint
 fix:

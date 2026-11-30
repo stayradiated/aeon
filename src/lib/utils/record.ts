@@ -1,6 +1,7 @@
 import { parallelMap } from '@stayradiated/hydro'
 
-const inverseRecord = <Key extends string, Value extends string>(
+/** @knipignore */
+export const inverseRecord = <Key extends string, Value extends string>(
   record: Record<Key, Value>,
 ): Record<Value, Key> => {
   return Object.fromEntries(
@@ -40,5 +41,4 @@ const asyncMapRecordValues = async <Key extends string, InValue, OutValue>(
   return Object.fromEntries(results) as Record<Key, OutValue>
 }
 
-/** @knipignore **/
-export { asyncMapRecordValues, inverseRecord, mapRecordValues }
+export { asyncMapRecordValues, mapRecordValues }

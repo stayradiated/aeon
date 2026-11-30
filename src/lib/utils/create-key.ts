@@ -75,7 +75,8 @@ const createKey = <Name extends string>(name: Name) => {
  *  const documentUserKey =
  *    createCompositeKey('documentUser')<DocumentId, UserId>();
  */
-const createCompositeKey = <Name extends string>(name: Name) => {
+/** @knipignore */
+export const createCompositeKey = <Name extends string>(name: Name) => {
   const prefix = `${name}/`
   const prefixLength = prefix.length
 
@@ -124,5 +125,4 @@ const createCompositeKey = <Name extends string>(name: Name) => {
 
 export type { Key, KeyValue }
 
-/** @knipignore **/
-export { createCompositeKey, createKey }
+export { createKey }

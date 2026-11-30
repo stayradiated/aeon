@@ -53,7 +53,7 @@ const pointFactory = createFactory<Point>('Point')
   })
 
 const useCreatePoint = pointFactory.useCreateValue
-const usePoint = pointFactory.useValue
+/** @knipignore */
+export const usePoint = pointFactory.useValue
 
-/** @knipignore **/
-export { useCreatePoint, usePoint }
+export { useCreatePoint }
