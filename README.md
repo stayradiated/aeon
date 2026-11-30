@@ -31,6 +31,8 @@ If your local data is disposable, run `just db destroy` to remove the old contai
 
 ## Checks and builds
 
+`just check` uses TypeScript 7 (`@typescript/native`) for Svelte diagnostics via the experimental tsgo API and for the service worker. SvelteKit still uses TypeScript 6 for its JavaScript compiler API.
+
 ```sh
 just check
 just lint

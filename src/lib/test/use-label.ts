@@ -47,7 +47,7 @@ const labelFactory = createFactory<Label>('Label')
   })
 
 const useCreateLabel = labelFactory.useCreateValue
-const useLabel = labelFactory.useValue
+/** @knipignore */
+export const useLabel = labelFactory.useValue
 
-/** @knipignore **/
-export { useCreateLabel, useLabel }
+export { useCreateLabel }

@@ -38,8 +38,8 @@ const userFactory = createFactory<User>('User')
     await use(user)
   })
 
-const useCreateUser = userFactory.useCreateValue
+/** @knipignore */
+export const useCreateUser = userFactory.useCreateValue
 const useUser = userFactory.useValue
 
-/** @knipignore **/
-export { useCreateUser, useUser }
+export { useUser }
