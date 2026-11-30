@@ -32,9 +32,9 @@ SERVICE="${SERVICE:-postgres}"
 CONTAINER="${PROJECT_NAME}-${SERVICE}"
 VOLUME="${PROJECT_NAME}_postgres_data"
 if [[ "$DB_RUNTIME" == podman ]]; then
-  # Keep native Podman and Compose from sharing a data directory.
+  # Keep Podman data separate from Compose and from the PostgreSQL 18 volume.
   CONTAINER="${CONTAINER}-podman"
-  VOLUME="${PROJECT_NAME}_podman_postgres_data"
+  VOLUME="${PROJECT_NAME}_podman_postgres_19_data"
 fi
 DB_PORT="${DB_PORT:-5432}"
 if [[ "$DB_RUNTIME" == docker && -z "${COMPOSE_FILE:-}" ]]; then
@@ -99,7 +99,7 @@ start_postgres() {
         --env POSTGRES_DB --env POSTGRES_USER --env POSTGRES_PASSWORD \
         --volume "$VOLUME:/var/lib/postgresql" \
         --volume "$PROJECT_ROOT/scripts/db/mnt:/mnt" \
-        docker.io/library/postgres:18.1-trixie >/dev/null
+        docker.io/library/postgres:19.0-trixie >/dev/null
     fi
     if ! is_running; then podman start "$CONTAINER" >/dev/null; fi
   else

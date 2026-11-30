@@ -23,6 +23,12 @@ PostgreSQL listens on `127.0.0.1:5432` by default. If another container uses tha
 just db migrate
 ```
 
+### Upgrading from PostgreSQL 18
+
+PostgreSQL 19 cannot use a PostgreSQL 18 data directory directly. If you need the existing data, take a logical backup while PostgreSQL 18 is running, then restore it into a fresh PostgreSQL 19 cluster. Keep the old volume until you have verified the restore. Native Podman uses a new volume ending in `_podman_postgres_19_data` when it creates a container. It reuses an existing container by name, so stop and rename the PostgreSQL 18 container before starting PostgreSQL 19.
+
+If your local data is disposable, run `just db destroy` to remove the old container and volume, then `just db start` and `just db reset` to initialize PostgreSQL 19.
+
 ## Checks and builds
 
 ```sh
