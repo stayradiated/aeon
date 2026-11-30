@@ -7,6 +7,7 @@ import { getDatabaseUrl } from '#lib/server/env.js'
 import { getDb } from '#lib/server/db/get-db.js'
 
 import { garbageCollectEmailVerification } from '#lib/server/db/email-verification/garabage-collect-email-verification.js'
+import { garbageCollectReplicacheClientViews } from '#lib/server/db/replicache-client-view/garbage-collect-replicache-client-views.js'
 
 import { fixupAllLabelParents } from '#lib/server/migrate/fixup-all-label-parents.js'
 import { updateUserStatus } from '#lib/server/status/update-user-status.js'
@@ -14,6 +15,7 @@ import { updateUserStatus } from '#lib/server/status/update-user-status.js'
 import { once } from '#lib/utils/once.js'
 
 const GC_EMAIL_VERIFICATION = 'garbage-collect-email-verification'
+const GC_REPLICACHE_CLIENT_VIEWS = 'garbage-collect-replicache-client-views'
 const FIXUP_LABEL_PARENTS = 'fixup-label-parents'
 const UPDATE_USER_STATUS = 'update-user-status'
 
@@ -34,6 +36,19 @@ const initBoss = async () => {
     console.info('[worker] Garbage collecting email verifications…')
     const db = getDb()
     await garbageCollectEmailVerification({ db })
+  })
+
+  await boss.createQueue(GC_REPLICACHE_CLIENT_VIEWS)
+  await boss.work(GC_REPLICACHE_CLIENT_VIEWS, async () => {
+    const result = await garbageCollectReplicacheClientViews({ db: getDb() })
+    if (result instanceof Error) {
+      throw result
+    }
+    if (result.numDeletedRows > 0n) {
+      console.info(
+        `[worker] Garbage collected ${result.numDeletedRows} Replicache client views`,
+      )
+    }
   })
 
   await boss.createQueue(FIXUP_LABEL_PARENTS, { policy: 'stately' })
@@ -67,6 +82,7 @@ const initBoss = async () => {
   })
 
   await boss.schedule(GC_EMAIL_VERIFICATION, '0 0 * * *')
+  await boss.schedule(GC_REPLICACHE_CLIENT_VIEWS, '*/5 * * * *')
 
   return async () => {
     console.info('[worker] Stopping boss…')
