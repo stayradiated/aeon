@@ -39,7 +39,11 @@ const labelLines = $derived.by(() => {
 
   return labelList.map((label) => {
     const text = label.name
-    const preparedText = prepareWithSegments(text, 'bold 14px Cambay')
+    // must match the .line font below, or line breaks won't line up
+    const preparedText = prepareWithSegments(
+      text,
+      '600 14px "IBM Plex Sans Variable"',
+    )
     const result = layoutWithLines(preparedText, lineWidth, lineHeight)
     return result.lines
   })

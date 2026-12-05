@@ -1,28 +1,3 @@
-@font-face {
-  font-family: "Cambay";
-  font-style: normal;
-  font-weight: 400;
-  src: url("/font/Cambay-Regular.ttf") format("opentype");
-}
-@font-face {
-  font-family: "Cambay";
-  font-style: normal;
-  font-weight: 600;
-  src: url("/font/Cambay-Bold.ttf") format("opentype");
-}
-@font-face {
-  font-family: "Cambay";
-  font-style: italic;
-  font-weight: 400;
-  src: url("/font/Cambay-Italic.ttf") format("opentype");
-}
-@font-face {
-  font-family: "Cambay";
-  font-style: italic;
-  font-weight: 600;
-  src: url("/font/Cambay-BoldItalic.ttf") format("opentype");
-}
-
 :root {
   --scale-0: 1rem;
   --scale-1: 1.125rem;
@@ -39,10 +14,11 @@
   --scale-00: 0.875rem;
 
   --font-sans:
-    Cambay, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu,
-    Cantarell, Helvetica Neue;
+    "IBM Plex Sans Variable", system-ui, -apple-system, Segoe UI, Roboto,
+    Noto Sans, Ubuntu, Cantarell, Helvetica Neue;
   --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-mono: Consolas, Menlo, Monaco, "Liberation Mono", monospace;
+  --font-mono:
+    "IBM Plex Mono", Consolas, Menlo, Monaco, "Liberation Mono", monospace;
 
   --weight-regular: 400;
   --weight-bold: 700;
@@ -250,6 +226,10 @@ html {
   --theme-text-bright: var(--color-black);
   --theme-text-muted: var(--color-grey-600);
   --theme-links: var(--color-blue-500);
+  --theme-accent: var(--color-blue-700);
+  /* darker shade for accent-coloured text, so small labels stay readable */
+  --theme-accent-text: #2c5282;
+  --theme-accent-subtle: color-mix(in srgb, var(--color-blue-700) 10%, white);
   --theme-focus: #0096bfab;
   --theme-border: var(--color-grey-200);
   --theme-code: #000;
@@ -273,6 +253,13 @@ html[data-theme="dark"] {
   --theme-text-bright: #fff;
   --theme-text-muted: #a9b1ba;
   --theme-links: #41adff;
+  --theme-accent: var(--color-blue-300);
+  --theme-accent-text: var(--color-blue-300);
+  --theme-accent-subtle: color-mix(
+    in srgb,
+    var(--color-blue-300) 15%,
+    var(--color-black)
+  );
   --theme-focus: #0096bfab;
   --theme-border: var(--color-grey-700);
   --theme-code: #ffbe85;
