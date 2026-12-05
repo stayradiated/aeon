@@ -2,6 +2,9 @@ allowUnusedPatches: false
 
 blockExoticSubdeps: true
 
+# Pin exact versions when adding dependencies.
+savePrefix: ""
+
 minimumReleaseAge: 4320
 
 # TypeScript 7.1 release candidate for type checking; drop once it ages in.
@@ -23,3 +26,7 @@ patchedDependencies:
 updateConfig:
   ignoreDependencies:
     - typescript
+
+permissions:
+  ai:
+    skills: false

@@ -1,8 +1,14 @@
 <script lang="ts">
+import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days'
+import HistoryIcon from '@lucide/svelte/icons/history'
+import PlusIcon from '@lucide/svelte/icons/plus'
+import SettingsIcon from '@lucide/svelte/icons/settings'
+import TagsIcon from '@lucide/svelte/icons/tags'
+
 import type { LayoutProps } from './$types'
 
 import { PUBLIC_APP_VERSION } from '$app/env/public'
-import { afterNavigate } from '$app/navigation'
+import { page } from '$app/state'
 
 import { watch } from '#lib/utils/watch.svelte.js'
 
@@ -41,33 +47,64 @@ $effect(() => {
   }
 })
 
-let isMenuOpen = $state(false)
-const toggleMenuOpen = () => {
-  isMenuOpen = !isMenuOpen
-}
+const navItems = [
+  // on mobile, the floating add button takes the place of this tab
+  {
+    href: '/add',
+    label: 'Add',
+    icon: PlusIcon,
+    match: ['/add'],
+    desktopOnly: true,
+  },
+  { href: '/log', label: 'Log', icon: HistoryIcon, match: ['/log', '/edit'] },
+  { href: '/label', label: 'Labels', icon: TagsIcon, match: ['/label'] },
+  {
+    href: '/calendar/year',
+    label: 'Year',
+    icon: CalendarDaysIcon,
+    match: ['/calendar'],
+  },
+  {
+    href: '/settings',
+    label: 'Settings',
+    icon: SettingsIcon,
+    match: ['/settings'],
+  },
+]
 
-afterNavigate(() => {
-  isMenuOpen = false
-})
+const isActive = (match: string[]) =>
+  match.some(
+    (prefix) =>
+      page.url.pathname === prefix ||
+      page.url.pathname.startsWith(`${prefix}/`),
+  )
+
+const showAddButton = $derived(!isActive(['/add']))
 </script>
 
 <ServiceWorker />
 
 <Status {store} />
 
-<header>
-  <h1>ΛΣӨП</h1>
-  <span class="version">{PUBLIC_APP_VERSION}</span>
+<header class="AppHeader">
+  <div class="brand">
+    <h1 class="title">
+      <a class="wordmark" href="/add">ΛΣӨП</a>
+    </h1>
+    <span class="version" title="App version">v{PUBLIC_APP_VERSION}</span>
+  </div>
 
-  <nav class:isMenuOpen>
-    <div class="menuContainer">
-      <a href="/add">Add</a>
-      <a href="/log">Log</a>
-      <a href="/label">Labels</a>
-      <a href="/calendar/year">Year</a>
-      <a href="/settings">Settings</a>
-    </div>
-    <button class="menuToggle" aria-hidden="true" onclick={toggleMenuOpen}>Menu</button>
+  <nav>
+    {#each navItems as item (item.href)}
+      {@const active = isActive(item.match)}
+      <a
+        href={item.href}
+        class:active
+        class:desktopOnly={item.desktopOnly}>
+        <item.icon class="navIcon" size={16} />
+        <span>{item.label}</span>
+      </a>
+    {/each}
   </nav>
 </header>
 
@@ -77,88 +114,183 @@ afterNavigate(() => {
   {@render children?.()}
 {/if}
 
+{#if showAddButton}
+  <!-- keeps the end of the page clear of the floating button -->
+  <div class="addButtonSpacer"></div>
+
+  <a class="addButton" href="/add">
+    <PlusIcon size={26} />
+  </a>
+{/if}
+
 <style>
-  header {
+  .AppHeader {
     display: flex;
+    align-items: stretch;
     justify-content: space-between;
-    align-items: center;
+    gap: var(--size-6);
+    padding-inline: var(--size-6);
+    background: var(--theme-background-body);
+    border-bottom: 1px solid var(--theme-border);
+
+    @media (max-width: 640px) {
+      flex-direction: column;
+      gap: 0;
+      padding-inline: 0;
+    }
   }
 
-  h1 {
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: var(--size-2);
+    padding-block: var(--size-4);
+
+    @media (max-width: 640px) {
+      position: relative;
+      justify-content: center;
+      padding-block: var(--size-4) var(--size-2);
+    }
+  }
+
+  .title {
+    margin: 0;
+    font: inherit;
+    line-height: var(--line-none);
+  }
+
+  .wordmark {
+    font-size: var(--scale-2);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.15em;
+    line-height: var(--line-none);
+    color: var(--theme-text-bright);
+    text-decoration: none;
+
+    @media (max-width: 640px) {
+      /* balance the trailing letter-spacing so the mark is optically centred */
+      padding-inline-start: 0.15em;
+    }
+  }
+
+  .version {
+    font-size: var(--scale-000);
+    line-height: var(--line-none);
     color: var(--theme-text-muted);
+    font-variant-numeric: tabular-nums;
+
+    /* keep the wordmark centred on mobile */
+    @media (max-width: 640px) {
+      position: absolute;
+      right: var(--size-4);
+      top: 50%;
+      translate: 0 -50%;
+    }
   }
 
   nav {
-    max-width: 1200px;
     display: flex;
     align-items: center;
-    margin: auto;
+    gap: var(--size-1);
+
+    @media (max-width: 640px) {
+      padding: 0 var(--size-2) var(--size-2);
+    }
   }
 
-  .menuContainer > a {
-    margin-left: 20px;
+  nav > a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: var(--size-2) var(--size-3);
+    font-size: var(--scale-00);
+    line-height: var(--line-none);
     color: var(--theme-text-muted);
     text-decoration: none;
-  }
-  .menuContainer > a:hover {
-    color: var(--theme-text-main);
+    transition:
+      color var(--theme-animation-duration) var(--easing-standard),
+      background-color var(--theme-animation-duration)
+        var(--easing-standard);
+
+    @media (max-width: 640px) {
+      /* size to the label so long ones like "Settings" don't get squeezed */
+      flex: auto;
+      justify-content: center;
+      min-height: var(--size-10);
+      padding-inline: var(--size-2);
+    }
+
+    :global(.navIcon) {
+      flex-shrink: 0;
+    }
+
+    /* touch screens would leave a tapped tab stuck in its hover state */
+    @media (hover: hover) {
+      &:hover {
+        color: var(--theme-text-main);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--theme-focus);
+      outline-offset: 0;
+    }
+
+    &.active {
+      color: var(--theme-accent-text);
+      background: var(--theme-accent-subtle);
+
+      :global(.navIcon) {
+        color: var(--theme-accent);
+      }
+    }
   }
 
-  .menuToggle {
+  nav > a.desktopOnly {
+    @media (max-width: 640px) {
+      display: none;
+    }
+  }
+
+  .addButton,
+  .addButtonSpacer {
     display: none;
   }
 
-  @media (max-width: 768px) {
-    .menuContainer {
+  @media (max-width: 640px) {
+    .addButtonSpacer {
+      display: block;
+      height: calc(var(--size-14) + var(--size-8));
+      margin-bottom: env(safe-area-inset-bottom);
+    }
+
+    .addButton {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 100vh;
-      height: -webkit-fill-available;
-
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-
-      margin: 0;
-      padding-left: 7vw;
-      padding-right: 7vw;
-
-      background: var(--color-grey-800);
-      z-index: var(--layer-2);
-
-      opacity: 0;
-      transform: translateY(-100%);
-      transition:
-        transform 0.2s,
-        opacity 0.2s;
-    }
-
-    nav.isMenuOpen > .menuContainer {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .menuToggle {
-      display: initial;
+      right: calc(var(--size-5) + env(safe-area-inset-right));
+      bottom: calc(var(--size-5) + env(safe-area-inset-bottom));
       z-index: var(--layer-3);
-    }
 
-    .menuContainer > a {
-      margin: 0;
-      font-size: var(--scale-3);
-      font-weight: var(--weight-bold);
-      line-height: var(--line-xl);
-      color: var(--color-grey-100);
-    }
-  }
+      display: grid;
+      place-items: center;
+      width: var(--size-14);
+      height: var(--size-14);
+      border-radius: var(--radius-full);
 
-  @supports (padding: max(0px)) {
-    header {
-      padding-left: max(0px, env(safe-area-inset-left));
-      padding-right: max(0px, env(safe-area-inset-right));
+      background: var(--theme-text-bright);
+      color: var(--theme-background-body);
+      box-shadow: var(--shadow-sm);
+
+      -webkit-tap-highlight-color: transparent;
+      transition: scale var(--theme-animation-duration) var(--easing-standard);
+
+      &:active {
+        scale: 0.94;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--theme-focus);
+        outline-offset: 3px;
+      }
     }
   }
 
