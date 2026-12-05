@@ -1,99 +1,100 @@
 <script lang="ts">
 import type { PageProps } from './$types'
 
-import { enhance } from '$app/forms'
+import { pluralize } from '#lib/utils/pluralize.js'
+
+import AuthFootnote from '#lib/components/Auth/AuthFootnote.svelte'
+import AuthForm from '#lib/components/Auth/AuthForm.svelte'
+import AuthIntro from '#lib/components/Auth/AuthIntro.svelte'
+import FormError from '#lib/components/Auth/FormError.svelte'
+import SubmitButton from '#lib/components/Auth/SubmitButton.svelte'
+import TextField from '#lib/components/Auth/TextField.svelte'
 
 const { data, form }: PageProps = $props()
-const { email } = $derived(data)
-const error = $derived(form?.error)
+const { email, expiresInMinutes, ttlMinutes } = $derived(data)
+const status = $derived(
+  form && 'status' in form && form.status ? form.status : data.status,
+)
+const error = $derived(form && 'error' in form ? form.error : undefined)
 </script>
 
-<div class="page">
-  <main>
-    <h1>Verify your account</h1>
-    <p>A verification email has been sent to {email}.</p>
+{#if status === 'active'}
+  <AuthIntro title="Check your email">
+    We sent a sign-in code to <strong>{email}</strong>. It expires in
+    {pluralize(expiresInMinutes, 'minute')}.
+  </AuthIntro>
 
-    <form use:enhance action="?/verify" method="post">
-      <label for="token">Token</label>
-      <input
+  <AuthForm action="?/verify">
+    {#snippet children({ submitting })}
+      <TextField
         id="token"
+        label="Sign-in code"
+        variant="code"
+        autofocus
         placeholder="XXXX-XXXX"
         type="text"
         name="token"
         autocomplete="one-time-code"
+        autocapitalize="characters"
+        spellcheck="false"
+        invalid={Boolean(error)}
         required
       />
 
-      <button type="submit">Verify</button>
+      {#if error}
+        <FormError message={error} />
+      {/if}
+
+      <SubmitButton pending={submitting}>
+        {submitting ? 'Verifying…' : 'Verify and sign in'}
+      </SubmitButton>
+    {/snippet}
+  </AuthForm>
+
+  <AuthFootnote
+    text="Wrong email or no code?"
+    href="/login"
+    linkText="Start over"
+  />
+{:else}
+  {#if status === 'locked'}
+    <AuthIntro title="Too many tries">
+      That code has been entered incorrectly too many times, so we've switched
+      it off to keep your account safe. Get a new code sent to
+      <strong>{email}</strong> to try again.
+    </AuthIntro>
+  {:else}
+    <AuthIntro title="This code has expired">
+      Sign-in codes only last {ttlMinutes} minutes. Get a new one sent to
+      <strong>{email}</strong> to continue.
+    </AuthIntro>
+  {/if}
+
+  <AuthForm action="/login?/login">
+    {#snippet children({ submitting })}
+      <input type="hidden" name="email" value={email} />
 
       {#if error}
-        <p class="error" role="alert">{error}</p>
+        <FormError message={error} />
       {/if}
-    </form>
-  </main>
-</div>
+
+      <SubmitButton pending={submitting}>
+        {submitting ? 'Sending code…' : 'Send a new code'}
+      </SubmitButton>
+    {/snippet}
+  </AuthForm>
+
+  <AuthFootnote
+    text="Not your email?"
+    href="/login"
+    linkText="Use a different one"
+  />
+{/if}
 
 <style>
-  .page {
-    position: absolute;
-    inset: 0;
-
-    display: grid;
-    justify-items: center;
-    align-items: center;
-  }
-
-  main {
-    max-width: var(--width-xs);
-    width: 100%;
-    background: var(--color-grey-50);
-    padding: var(--size-4);
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--size-4);
-
-    text-align: center;
-  }
-
-  form {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--size-4);
-    width: 100%;
-  }
-
-  h1 {
-    font-size: var(--scale-3);
-    line-height: var(--line-md);
-    margin: 0;
-  }
-
-  label {
+  strong {
+    color: var(--theme-text-bright);
     font-weight: var(--weight-bold);
-    text-transform: uppercase;
-    font-size: var(--scale-00);
-    letter-spacing: var(--letter-lg);
-  }
-
-  input {
-    font-size: var(--scale-1);
-    line-height: var(--line-md);
-    padding: var(--size-2);
-  }
-
-  button {
-    background: var(--color-blue-500);
-    color: var(--color-grey-50);
-    font-weight: var(--weight-bold);
-    border: none;
-    line-height: var(--line-xl);
-    padding-inline: var(--size-4);
-  }
-
-  .error {
-    color: red;
+    overflow-wrap: anywhere;
   }
 </style>

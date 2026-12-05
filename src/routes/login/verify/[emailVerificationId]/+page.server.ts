@@ -19,8 +19,28 @@ import { insertUser } from '#lib/server/db/user/insert-user.js'
 
 import { sanitizeCrockfordToken } from '#lib/server/crypto/crockford-token.js'
 import { cryptoHash } from '#lib/server/crypto/hash.js'
+import { VERIFICATION_CODE_TTL_MINUTES } from '#lib/server/email/verification-code-ttl.js'
 
 import { genId } from '#lib/utils/gen-id.js'
+import { pluralize } from '#lib/utils/pluralize.js'
+
+type VerificationStatus = 'active' | 'expired' | 'locked'
+
+const getVerificationStatus = (
+  emailVerification: {
+    expiresAt: number
+    retryCount: number
+  },
+  now: number,
+): VerificationStatus => {
+  if (emailVerification.expiresAt <= now) {
+    return 'expired'
+  }
+  if (emailVerification.retryCount <= 0) {
+    return 'locked'
+  }
+  return 'active'
+}
 
 const load = (async (event) => {
   const { params } = event
@@ -39,13 +59,18 @@ const load = (async (event) => {
   if (!emailVerification) {
     return error(404, 'Email verification not found')
   }
-  if (emailVerification.expiresAt < Date.now()) {
-    return error(400, 'Email verification has expired')
-  }
+
+  const now = Date.now()
 
   return {
     emailVerificationId,
     email: emailVerification.email,
+    status: getVerificationStatus(emailVerification, now),
+    expiresInMinutes: Math.max(
+      1,
+      Math.ceil((emailVerification.expiresAt - now) / 60_000),
+    ),
+    ttlMinutes: VERIFICATION_CODE_TTL_MINUTES,
   }
 }) satisfies PageServerLoad
 
@@ -57,25 +82,37 @@ const actions = {
     const token = formData.get('token')
 
     if (typeof token !== 'string' || token.trim().length === 0) {
-      return fail(400, { error: 'Token is required' })
+      return fail(400, { error: 'Please enter the code from your email.' })
     }
 
     const db = getDb()
 
     const emailVerificationId =
       params.emailVerificationId as EmailVerificationId
+    const now = Date.now()
     const emailVerification = await attemptEmailVerification({
       db,
       where: { emailVerificationId },
+      now,
     })
     if (emailVerification instanceof Error) {
-      return fail(404, { error: 'Too many attempts' })
-    }
-    if (!emailVerification) {
-      return fail(404, { error: 'Email verification not found' })
-    }
-    if (emailVerification.expiresAt < Date.now()) {
-      return fail(400, { error: 'Email verification has expired' })
+      // The update matches nothing when the verification is missing, expired
+      // or out of attempts — look it up again to find out which.
+      const current = await getEmailVerification({
+        db,
+        where: { emailVerificationId },
+      })
+      if (current instanceof Error) {
+        return error(500, current)
+      }
+      if (!current) {
+        return error(404, 'Email verification not found')
+      }
+      const status = getVerificationStatus(current, now)
+      if (status === 'active') {
+        return error(500, emailVerification)
+      }
+      return fail(400, { status })
     }
 
     const isCorrectToken = await cryptoHash.verify(
@@ -83,8 +120,12 @@ const actions = {
       sanitizeCrockfordToken(token),
     )
     if (!isCorrectToken) {
-      return fail(404, {
-        error: `Token is incorrect. You have ${emailVerification.retryCount} attempts remaining.`,
+      const remaining = emailVerification.retryCount
+      if (remaining <= 0) {
+        return fail(400, { status: 'locked' as const })
+      }
+      return fail(400, {
+        error: `That code isn't right. You have ${pluralize(remaining, 'try', 'tries')} left.`,
       })
     }
 

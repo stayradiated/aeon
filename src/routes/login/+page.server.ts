@@ -1,4 +1,4 @@
-import { error, redirect } from '@sveltejs/kit'
+import { error, fail, redirect } from '@sveltejs/kit'
 import * as dateFns from 'date-fns'
 
 import type { Actions, PageServerLoad } from './$types.js'
@@ -12,6 +12,7 @@ import { genCrockfordToken } from '#lib/server/crypto/crockford-token.js'
 import { genSecureToken } from '#lib/server/crypto/gen-secure-token.js'
 import { cryptoHash } from '#lib/server/crypto/hash.js'
 import { sendVerificationEmail } from '#lib/server/email/send-verification-email.js'
+import { VERIFICATION_CODE_TTL_MINUTES } from '#lib/server/email/verification-code-ttl.js'
 
 const load = (async (event) => {
   const { locals } = event
@@ -25,11 +26,14 @@ const actions = {
   login: async (event) => {
     const { request } = event
     const formData = await request.formData()
-    const email = formData.get('email')
+    const rawEmail = formData.get('email')
 
-    if (typeof email !== 'string' || email.trim().length === 0) {
-      return error(400, 'Email is required')
+    if (typeof rawEmail !== 'string' || rawEmail.trim().length === 0) {
+      return fail(400, { email: '', error: 'Please enter your email address.' })
     }
+
+    // the database only accepts lower-case emails
+    const email = rawEmail.trim().toLowerCase()
 
     const db = getDb()
 
@@ -41,10 +45,10 @@ const actions = {
       return error(500, isRateLimited)
     }
     if (isRateLimited) {
-      return error(
-        400,
-        'Please wait a few seconds before trying to login again.',
-      )
+      return fail(429, {
+        email,
+        error: 'Please wait a few seconds before trying to log in again.',
+      })
     }
 
     const verificationToken = genCrockfordToken()
@@ -56,7 +60,9 @@ const actions = {
         id: genSecureToken(32),
         email,
         tokenHash,
-        expiresAt: dateFns.addMinutes(Date.now(), 15).getTime(),
+        expiresAt: dateFns
+          .addMinutes(Date.now(), VERIFICATION_CODE_TTL_MINUTES)
+          .getTime(),
         retryCount: 3,
       },
     })

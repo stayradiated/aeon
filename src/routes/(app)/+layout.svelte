@@ -78,61 +78,6 @@ afterNavigate(() => {
 {/if}
 
 <style>
-  :global(html) {
-    --theme-background-body: white;
-    --theme-background: var(--color-grey-100);
-    --theme-background-alt: var(--color-grey-50);
-    --theme-selection: #9e9e9e;
-    --theme-text-main: var(--color-grey-800);
-    --theme-text-bright: var(--color-black);
-    --theme-text-muted: var(--color-grey-600);
-    --theme-links: var(--color-blue-500);
-    --theme-focus: #0096bfab;
-    --theme-border: var(--color-grey-200);
-    --theme-code: #000;
-    --theme-animation-duration: 0.1s;
-    --theme-button-base: #d0cfcf;
-    --theme-button-hover: #9b9b9b;
-    --theme-scrollbar-thumb: rgb(170, 170, 170);
-    --theme-scrollbar-thumb-hover: var(--theme-button-hover);
-    --theme-form-placeholder: #949494;
-    --theme-form-text: #1d1d1d;
-    --theme-variable: #39a33c;
-    --theme-highlight: #ff0;
-  }
-
-  :global(html[data-theme='dark']) {
-    --theme-background-body: var(--color-black);
-    --theme-background: var(--color-grey-800);
-    --theme-background-alt: var(--color-grey-700);
-    --theme-selection: #1c76c5;
-    --theme-text-main: #dbdbdb;
-    --theme-text-bright: #fff;
-    --theme-text-muted: #a9b1ba;
-    --theme-links: #41adff;
-    --theme-focus: #0096bfab;
-    --theme-border: var(--color-grey-700);
-    --theme-code: #ffbe85;
-    --theme-animation-duration: 0.1s;
-    --theme-button-base: #0c151c;
-    --theme-button-hover: #040a0f;
-    --theme-scrollbar-thumb: var(--theme-button-hover);
-    --theme-scrollbar-thumb-hover: rgb(0, 0, 0);
-    --theme-form-placeholder: #a9a9a9;
-    --theme-form-text: #fff;
-    --theme-variable: #d941e2;
-    --theme-highlight: #efdb43;
-  }
-
-  :global(body) {
-    max-width: none;
-    overscroll-behavior-y: contain;
-    background: var(--theme-background-body);
-    font-family: var(--font-sans);
-    color: var(--theme-text-main);
-    font-weight: var(--weight-regular);
-  }
-
   header {
     display: flex;
     justify-content: space-between;
@@ -211,10 +156,9 @@ afterNavigate(() => {
   }
 
   @supports (padding: max(0px)) {
-    :global(body),
     header {
-      padding-left: min(0vmin, env(safe-area-inset-left));
-      padding-right: min(0vmin, env(safe-area-inset-right));
+      padding-left: max(0px, env(safe-area-inset-left));
+      padding-right: max(0px, env(safe-area-inset-right));
     }
   }
 
