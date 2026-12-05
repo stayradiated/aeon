@@ -52,7 +52,7 @@ jobs:
         with:
           owner: casey
           name: just
-          version: "1.42.4"
+          version: "1.59.0"
 
       - # https://github.com/pnpm/action-setup
         name: Install pnpm

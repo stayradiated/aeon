@@ -17,9 +17,29 @@ mod db
 default:
     @just --list --list-submodules
 
-# Update all dependencies
+# Update all dependencies (pnpm, Node, Docker images, GitHub Actions, npm packages)
 update:
+    just pnpm-version update
+    just node-version update
+    just docker-version update
+    just github-actions-version update
     pnpm update --recursive --latest
+
+# Update the pnpm packageManager pin and Dockerfile pnpm install (update|check)
+pnpm-version *args:
+    @node ./scripts/versions/pnpm.ts {{ args }}
+
+# Update .node-version to the newest stable Node release (update|check)
+node-version *args:
+    @node ./scripts/versions/node.ts {{ args }}
+
+# Update Docker image tags in Dockerfile, docker-compose and workflows (update|check)
+docker-version *args:
+    @node ./scripts/versions/docker.ts {{ args }}
+
+# Update SHA-pinned GitHub Actions in workflows (update|check)
+github-actions-version *args:
+    @node ./scripts/versions/github-actions.ts {{ args }}
 
 # Install dependencies
 install:

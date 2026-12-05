@@ -1,9 +1,9 @@
 #syntax=docker/dockerfile:1.4
 
 # --- Base Stage ---
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS base
 WORKDIR /app
-RUN npm install --global pnpm
+RUN npm install --global pnpm@12.26.0
 
 # --- Builder Stage ---
 FROM base AS builder
@@ -11,7 +11,7 @@ FROM base AS builder
 # Install just from Alpine packages
 RUN apk add --no-cache just
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile
 
@@ -28,7 +28,7 @@ RUN find build -type f -name '*.map' -delete
 
 # --- Runner Stage ---
 FROM base AS runner
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile --prod
 COPY --from=builder /app/build /app/build/
